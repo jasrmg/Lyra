@@ -1,0 +1,15 @@
+# load dashboard json from the mounted folder
+
+apiVersion: 1
+
+providers:
+  - name: lyra
+    orgId: 1
+    folder: lyra
+    type: file
+    disableDeletion: true
+    updateIntervalSeconds: 30
+    allowUiUpdates: true
+    options:
+      path: /var/lib/grafana/dashboards
+      foldersFromFilesStructure: false
