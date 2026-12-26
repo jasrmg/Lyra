@@ -6,14 +6,14 @@
 
 Lyra is a Prometheus and Grafana lab that watches [Flowtify](https://github.com/jasrmg/Flowtify). Flowtify has little real user traffic, so this repo creates the traffic.
 
-The first slice runs on one machine with Docker. Flowtify serves the app and exposes `/metrics`. Prometheus scrapes that endpoint. Grafana reads Prometheus and loads a Flowtify dashboard from files. A Playwright check logs in as a resident and opens the feed and the map. A k6 script loads the public pages and `/health`. One alert and one postmortem come later. Load stays on a local container, or later on the Azure copy. It does not hit the live Vercel site.
+The first slice runs on one machine with Docker. Flowtify serves the app and exposes `/metrics`. Prometheus scrapes that endpoint. Grafana reads Prometheus and loads a Flowtify dashboard from files. A Playwright check logs in as a resident and opens the feed and the map. A k6 script loads the public pages and `/health`. Prometheus fires `FlowtifyDown` when the scrape fails. One postmortem comes later. Load stays on a local container, or later on the Azure copy. It does not hit the live Vercel site.
 
 ## What runs now
 
 | Service | Address | Role |
 | --- | --- | --- |
 | Flowtify | http://localhost:3000 | The app under test. `/health` answers the container probe. `/metrics` is the Prometheus scrape. |
-| Prometheus | http://localhost:9090 | Scrapes `flowtify:3000/metrics` every 15 seconds. |
+| Prometheus | http://localhost:9090 | Scrapes `flowtify:3000/metrics` every 15 seconds and evaluates the `FlowtifyDown` alert. |
 | Grafana | http://localhost:3001 | Uses Prometheus as the default data source and opens the Flowtify dashboard from `grafana/dashboards/flowtify.json`. |
 
 [![Flowtify dashboard during the local k6 run](docs/flowtify-dashboard.png)](docs/flowtify-dashboard.png)
@@ -25,7 +25,8 @@ The request-rate panel rises while k6 runs, then falls. Flowtify stays UP, and r
 | Path | What it holds |
 | --- | --- |
 | `docker-compose.yml` | The three local containers, published ports, and config mounts. |
-| `prometheus/prometheus.yml` | The scrape job for Flowtify. |
+| `prometheus/prometheus.yml` | The scrape job for Flowtify and the alert rule file. |
+| `prometheus/alerts.yml` | The `FlowtifyDown` rule. It fires when `up{job="flowtify"}` stays 0 for 30 seconds. |
 | `grafana/provisioning/` | The Prometheus data source and the dashboard provider Grafana loads on start. |
 | `grafana/dashboards/flowtify.json` | The Flowtify dashboard: up, request rate, p95 latency, and rate-limit rejects. |
 | `checks/` | The Playwright resident journey: login, feed, and map. |
@@ -69,6 +70,15 @@ The load test needs [k6](https://grafana.com/docs/k6/latest/set-up/install-k6/).
 ```bash
 k6 run -e LOAD_BASE_URL=http://127.0.0.1:3000 scripts/load.js
 ```
+
+To fire the alert, stop Flowtify and wait about 45 seconds:
+
+```bash
+docker compose stop flowtify
+curl -sS http://127.0.0.1:9090/api/v1/alerts
+```
+
+`FlowtifyDown` should be `firing`. Start the container again with `docker compose start flowtify`. The alert should clear after the next successful scrapes.
 
 Stop the stack with `docker compose down`.
 
