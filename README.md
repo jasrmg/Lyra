@@ -6,7 +6,7 @@
 
 Lyra is a Prometheus and Grafana lab that watches [Flowtify](https://github.com/jasrmg/Flowtify). Flowtify has little real user traffic, so this repo creates the traffic.
 
-The first slice runs on one machine with Docker. Flowtify serves the app and exposes `/metrics`. Prometheus scrapes that endpoint. Grafana reads Prometheus and loads a Flowtify dashboard from files. A Playwright check logs in as a resident and opens the feed and the map. A k6 script loads the public pages and `/health`. Prometheus fires `FlowtifyDown` when the scrape fails. One postmortem comes later. Load stays on a local container, or later on the Azure copy. It does not hit the live Vercel site.
+The first slice runs on one machine with Docker. Flowtify serves the app and exposes `/metrics`. Prometheus scrapes that endpoint. Grafana reads Prometheus and loads a Flowtify dashboard from files. A Playwright check logs in as a resident and opens the feed and the map. A k6 script loads the public pages and `/health`. Prometheus fires `FlowtifyDown` when the scrape fails. The first postmortem is in `incidents/2026-12-26-flowtify-down.md`. Load stays on a local container, or later on the Azure copy. It does not hit the live Vercel site.
 
 ## What runs now
 
@@ -32,7 +32,7 @@ The request-rate panel rises while k6 runs, then falls. Flowtify stays UP, and r
 | `checks/` | The Playwright resident journey: login, feed, and map. |
 | `scripts/load.js` | The k6 load test for `/`, `/auth`, and `/health`. |
 | `.env.example` | Local paths, the Grafana login, the resident check account, and the load-test target. Copy it to `.env`. |
-| `incidents/` | Alert notes and postmortems. Empty until that stage. |
+| `incidents/2026-12-26-flowtify-down.md` | The postmortem for the staged Flowtify outage. |
 
 ## Run locally
 
