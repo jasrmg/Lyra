@@ -2,3 +2,7 @@
 .env
 .env.*
 !.env.example
+
+checks/node_modules/
+checks/test-results/
+checks/playwright-report/
