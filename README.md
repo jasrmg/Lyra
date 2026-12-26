@@ -6,7 +6,7 @@
 
 Lyra is a Prometheus and Grafana lab that watches [Flowtify](https://github.com/jasrmg/Flowtify). Flowtify has little real user traffic, so this repo creates the traffic.
 
-The first slice runs on one machine with Docker. Flowtify serves the app and exposes `/metrics`. Prometheus scrapes that endpoint. Grafana reads Prometheus and loads a Flowtify dashboard from files. A Playwright check logs in as a resident and opens the feed and the map. A k6 load test, one alert, and one postmortem come later. Load stays on a local container, or later on the Azure copy. It does not hit the live Vercel site.
+The first slice runs on one machine with Docker. Flowtify serves the app and exposes `/metrics`. Prometheus scrapes that endpoint. Grafana reads Prometheus and loads a Flowtify dashboard from files. A Playwright check logs in as a resident and opens the feed and the map. A k6 script loads the public pages and `/health`. One alert and one postmortem come later. Load stays on a local container, or later on the Azure copy. It does not hit the live Vercel site.
 
 ## What runs now
 
@@ -15,6 +15,10 @@ The first slice runs on one machine with Docker. Flowtify serves the app and exp
 | Flowtify | http://localhost:3000 | The app under test. `/health` answers the container probe. `/metrics` is the Prometheus scrape. |
 | Prometheus | http://localhost:9090 | Scrapes `flowtify:3000/metrics` every 15 seconds. |
 | Grafana | http://localhost:3001 | Uses Prometheus as the default data source and opens the Flowtify dashboard from `grafana/dashboards/flowtify.json`. |
+
+[![Flowtify dashboard during the local k6 run](docs/flowtify-dashboard.png)](docs/flowtify-dashboard.png)
+
+The request-rate panel rises while k6 runs, then falls. Flowtify stays UP, and rate-limit rejects stay at `0`.
 
 ## Layout
 
@@ -25,8 +29,8 @@ The first slice runs on one machine with Docker. Flowtify serves the app and exp
 | `grafana/provisioning/` | The Prometheus data source and the dashboard provider Grafana loads on start. |
 | `grafana/dashboards/flowtify.json` | The Flowtify dashboard: up, request rate, p95 latency, and rate-limit rejects. |
 | `checks/` | The Playwright resident journey: login, feed, and map. |
-| `.env.example` | Local paths, the Grafana login, and the resident check account. Copy it to `.env`. |
-| `scripts/` | Traffic and load scripts. Empty until that stage. |
+| `scripts/load.js` | The k6 load test for `/`, `/auth`, and `/health`. |
+| `.env.example` | Local paths, the Grafana login, the resident check account, and the load-test target. Copy it to `.env`. |
 | `incidents/` | Alert notes and postmortems. Empty until that stage. |
 
 ## Run locally
@@ -37,7 +41,7 @@ Clone [Flowtify](https://github.com/jasrmg/Flowtify) next to this repo, so the f
 cp .env.example .env
 ```
 
-Change `.env` if the Flowtify path, the Grafana login, or the resident check account should differ.
+Change `.env` if the Flowtify path, the Grafana login, the resident check account, or the load-test target should differ.
 
 ```bash
 docker compose up -d --build
@@ -58,6 +62,12 @@ cd checks
 npm install
 npx playwright install chromium
 npm run journey
+```
+
+The load test needs [k6](https://grafana.com/docs/k6/latest/set-up/install-k6/). It refuses any target except local Flowtify, and it stays under the default rate limit.
+
+```bash
+k6 run -e LOAD_BASE_URL=http://127.0.0.1:3000 scripts/load.js
 ```
 
 Stop the stack with `docker compose down`.
