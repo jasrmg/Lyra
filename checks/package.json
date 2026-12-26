@@ -1,0 +1,10 @@
+{
+    "name": "lyra-checks",
+    "private": true,
+    "scripts": {
+      "journey": "playwright test"
+    },
+    "devDependencies": {
+      "@playwright/test": "1.66.1"
+    }
+  }
