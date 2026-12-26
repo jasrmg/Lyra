@@ -6,7 +6,7 @@
 
 Lyra is a Prometheus and Grafana lab that watches [Flowtify](https://github.com/jasrmg/Flowtify). Flowtify has little real user traffic, so this repo creates the traffic.
 
-The first slice runs on one machine with Docker. Flowtify serves the app and exposes `/metrics`. Prometheus scrapes that endpoint. Grafana reads Prometheus and loads a Flowtify dashboard from files. A browser check, a k6 load test, one alert, and one postmortem come later. Load stays on a local container, or later on the Azure copy. It does not hit the live Vercel site.
+The first slice runs on one machine with Docker. Flowtify serves the app and exposes `/metrics`. Prometheus scrapes that endpoint. Grafana reads Prometheus and loads a Flowtify dashboard from files. A Playwright check logs in as a resident and opens the feed and the map. A k6 load test, one alert, and one postmortem come later. Load stays on a local container, or later on the Azure copy. It does not hit the live Vercel site.
 
 ## What runs now
 
@@ -24,8 +24,8 @@ The first slice runs on one machine with Docker. Flowtify serves the app and exp
 | `prometheus/prometheus.yml` | The scrape job for Flowtify. |
 | `grafana/provisioning/` | The Prometheus data source and the dashboard provider Grafana loads on start. |
 | `grafana/dashboards/flowtify.json` | The Flowtify dashboard: up, request rate, p95 latency, and rate-limit rejects. |
-| `.env.example` | Local paths and the Grafana login. Copy it to `.env`. |
-| `checks/` | Browser checks. Empty until that stage. |
+| `checks/` | The Playwright resident journey: login, feed, and map. |
+| `.env.example` | Local paths, the Grafana login, and the resident check account. Copy it to `.env`. |
 | `scripts/` | Traffic and load scripts. Empty until that stage. |
 | `incidents/` | Alert notes and postmortems. Empty until that stage. |
 
@@ -37,7 +37,7 @@ Clone [Flowtify](https://github.com/jasrmg/Flowtify) next to this repo, so the f
 cp .env.example .env
 ```
 
-Change `.env` if the Flowtify path or the Grafana login should differ.
+Change `.env` if the Flowtify path, the Grafana login, or the resident check account should differ.
 
 ```bash
 docker compose up -d --build
@@ -49,7 +49,18 @@ Prometheus should list the Flowtify target as `up`:
 curl -sS http://127.0.0.1:9090/api/v1/targets
 ```
 
-In Grafana, open **Dashboards**, then the **lyra** folder, then **Flowtify**. The panels should show `flowtify_up` as UP, request rate by path, p95 latency, and rate-limit rejects at `0`. Explore can still query `flowtify_up` directly. Stop the stack with `docker compose down`.
+In Grafana, open **Dashboards**, then the **lyra** folder, then **Flowtify**. The panels should show `flowtify_up` as UP, request rate by path, p95 latency, and rate-limit rejects at `0`. Explore can still query `flowtify_up` directly.
+
+The browser check needs Node 20 or newer. It refuses any target except local Flowtify, and it blocks OpenStreetMap tiles and Nominatim lookups.
+
+```bash
+cd checks
+npm install
+npx playwright install chromium
+npm run journey
+```
+
+Stop the stack with `docker compose down`.
 
 ## License
 
