@@ -1,0 +1,10 @@
+# scrape flowtify metrics every 15 secs
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: 'flowtify'
+    metrics_path: /metrics
+    static_configs:
+      - targets: 
+        - 'flowtify:3000'
