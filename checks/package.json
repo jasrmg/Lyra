@@ -1,10 +1,11 @@
 {
-    "name": "lyra-checks",
-    "private": true,
-    "scripts": {
-      "journey": "playwright test"
-    },
-    "devDependencies": {
-      "@playwright/test": "1.66.1"
-    }
+  "name": "lyra-checks",
+  "private": true,
+  "scripts": {
+    "journey": "playwright test journey.spec.js",
+    "cycle": "playwright test report-cycle.spec.js"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1"
   }
+}

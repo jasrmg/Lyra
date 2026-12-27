@@ -29,9 +29,9 @@ The request-rate panel rises while k6 runs, then falls. Flowtify stays UP, and r
 | `prometheus/alerts.yml` | The `FlowtifyDown` rule. It fires when `up{job="flowtify"}` stays 0 for 30 seconds. |
 | `grafana/provisioning/` | The Prometheus data source and the dashboard provider Grafana loads on start. |
 | `grafana/dashboards/flowtify.json` | The Flowtify dashboard: up, request rate, p95 latency, and rate-limit rejects. |
-| `checks/` | The Playwright resident journey: login, feed, and map. |
+| `checks/` | The Playwright resident journey, and the report cycle: post, verify, and resolve. |
 | `scripts/load.js` | The k6 load test for `/`, `/auth`, and `/health`. |
-| `scripts/seed.js` | Writes 40 pending sample reports around Cebu, and deletes only those seed reports. |
+| `scripts/seed.js` | Writes 40 pending sample reports around Cebu, and deletes seed or cycle reports. |
 | `.env.example` | Local paths, the Grafana login, the resident and admin check accounts, and the load-test target. Copy it to `.env`. |
 | `incidents/2026-12-26-flowtify-down.md` | The postmortem for the staged Flowtify outage. |
 
@@ -57,14 +57,17 @@ curl -sS http://127.0.0.1:9090/api/v1/targets
 
 In Grafana, open **Dashboards**, then the **lyra** folder, then **Flowtify**. The panels should show `flowtify_up` as UP, request rate by path, p95 latency, and rate-limit rejects at `0`. Explore can still query `flowtify_up` directly.
 
-The browser check needs Node 20 or newer. It refuses any target except local Flowtify, and it blocks OpenStreetMap tiles and Nominatim lookups.
+The browser checks need Node 20 or newer. They refuse any target except local Flowtify, and they block OpenStreetMap tiles and Nominatim lookups.
 
 ```bash
 cd checks
 npm install
 npx playwright install chromium
 npm run journey
+npm run cycle
 ```
+
+`npm run journey` logs in as a resident and opens the feed and map. `npm run cycle` posts one `[lyra-cycle]` report, then an admin verifies and resolves it.
 
 The seed script needs Node 20 or newer. It signs in with the Firebase client SDK, writes to `flowtify-azure` only, and uploads no photos. The resident account creates the reports. The admin account deletes them. Each description starts with `[lyra-seed]`. Pending reports appear on the map. The resident feed lists verified and resolved reports only.
 
@@ -75,7 +78,7 @@ cd ..
 node scripts/seed.js seed
 ```
 
-Remove only the seed reports with `node scripts/seed.js cleanup`.
+Remove only the seed reports with `node scripts/seed.js cleanup`. Remove only the cycle reports with `node scripts/seed.js cleanup-cycle`.
 
 The load test needs [k6](https://grafana.com/docs/k6/latest/set-up/install-k6/). It refuses any target except local Flowtify, and it stays under the default rate limit.
 
