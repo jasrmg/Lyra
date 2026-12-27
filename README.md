@@ -6,7 +6,7 @@
 
 Lyra is a Prometheus and Grafana lab that watches [Flowtify](https://github.com/jasrmg/Flowtify). Flowtify has little real user traffic, so this repo creates the traffic.
 
-The first slice runs on one machine with Docker. Flowtify serves the app and exposes `/metrics`. Prometheus scrapes that endpoint. Grafana reads Prometheus and loads a Flowtify dashboard from files. A Playwright check logs in as a resident and opens the feed and the map. A k6 script loads the public pages and `/health`. Prometheus fires `FlowtifyDown` when the scrape fails. The first postmortem is in `incidents/2026-12-26-flowtify-down.md`. Load stays on a local container, or later on the Azure copy. It does not hit the live Vercel site.
+The first slice runs on one machine with Docker. Flowtify serves the app and exposes `/metrics`. Prometheus scrapes that endpoint. Grafana reads Prometheus and loads a Flowtify dashboard from files. A Playwright check logs in as a resident and opens the feed and the map. A k6 script loads the public pages and `/health`. Prometheus fires `FlowtifyDown` when the scrape fails. The first postmortem is in `incidents/2026-12-26-flowtify-down.md`. A seed script writes sample reports around Cebu so the map has data. Load stays on a local container, or later on the Azure copy. It does not hit the live Vercel site.
 
 ## What runs now
 
@@ -31,7 +31,8 @@ The request-rate panel rises while k6 runs, then falls. Flowtify stays UP, and r
 | `grafana/dashboards/flowtify.json` | The Flowtify dashboard: up, request rate, p95 latency, and rate-limit rejects. |
 | `checks/` | The Playwright resident journey: login, feed, and map. |
 | `scripts/load.js` | The k6 load test for `/`, `/auth`, and `/health`. |
-| `.env.example` | Local paths, the Grafana login, the resident check account, and the load-test target. Copy it to `.env`. |
+| `scripts/seed.js` | Writes 40 pending sample reports around Cebu, and deletes only those seed reports. |
+| `.env.example` | Local paths, the Grafana login, the resident and admin check accounts, and the load-test target. Copy it to `.env`. |
 | `incidents/2026-12-26-flowtify-down.md` | The postmortem for the staged Flowtify outage. |
 
 ## Run locally
@@ -42,7 +43,7 @@ Clone [Flowtify](https://github.com/jasrmg/Flowtify) next to this repo, so the f
 cp .env.example .env
 ```
 
-Change `.env` if the Flowtify path, the Grafana login, the resident check account, or the load-test target should differ.
+Change `.env` if the Flowtify path, the Grafana login, the resident check account, the admin check account, or the load-test target should differ. Login uses the Firebase Authentication email.
 
 ```bash
 docker compose up -d --build
@@ -64,6 +65,17 @@ npm install
 npx playwright install chromium
 npm run journey
 ```
+
+The seed script needs Node 20 or newer. It signs in with the Firebase client SDK, writes to `flowtify-azure` only, and uploads no photos. The resident account creates the reports. The admin account deletes them. Each description starts with `[lyra-seed]`. Pending reports appear on the map. The resident feed lists verified and resolved reports only.
+
+```bash
+cd scripts
+npm install
+cd ..
+node scripts/seed.js seed
+```
+
+Remove only the seed reports with `node scripts/seed.js cleanup`.
 
 The load test needs [k6](https://grafana.com/docs/k6/latest/set-up/install-k6/). It refuses any target except local Flowtify, and it stays under the default rate limit.
 

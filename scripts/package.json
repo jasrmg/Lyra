@@ -1,0 +1,7 @@
+{
+    "name": "lyra-scripts",
+    "private": true,
+    "dependencies": {
+      "firebase": "12.19.0"
+    }
+}
