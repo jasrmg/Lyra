@@ -1,4 +1,4 @@
-// seed or clean sample flowtify reports in flowtify-azure only
+// seed sample reports, or clean seed and cycle reports in flowtify-azure only
 
 const fs = require("node:fs");
 const path = require("node:path");
@@ -16,6 +16,7 @@ const {
 } = require("firebase/firestore");
 
 const seedPrefix = "[lyra-seed]";
+const cyclePrefix = "[lyra-cycle]";
 const seedCount = 40;
 const allowedProject = "flowtify-azure";
 const lyraRoot = path.join(__dirname, "..");
@@ -97,12 +98,16 @@ const places = [
 
 const severities = ["low", "moderate", "high", "severe"];
 
-function seedQuery(db) {
+function prefixQuery(db, prefix) {
   return query(
     collection(db, "reports"),
-    where("description", ">=", seedPrefix),
-    where("description", "<=", `${seedPrefix}\uf8ff`)
+    where("description", ">=", prefix),
+    where("description", "<=", `${prefix}\uf8ff`)
   );
+}
+
+function seedQuery(db) {
+  return prefixQuery(db, seedPrefix);
 }
 
 async function signIn(auth, emailKey, passwordKey) {
@@ -152,18 +157,18 @@ async function seedReports(db, user) {
   console.log(`seeded ${seedCount} reports`);
 }
 
-async function cleanupReports(db) {
-  const existing = await getDocs(seedQuery(db));
+async function cleanupReports(db, prefix, label) {
+  const existing = await getDocs(prefixQuery(db, prefix));
   for (const report of existing.docs) {
     await deleteDoc(report.ref);
   }
-  console.log(`deleted ${existing.size} seed reports`);
+  console.log(`deleted ${existing.size} ${label} reports`);
 }
 
 async function main() {
   const command = process.argv[2];
-  if (command !== "seed" && command !== "cleanup") {
-    throw new Error("usage: node scripts/seed.js seed|cleanup");
+  if (command !== "seed" && command !== "cleanup" && command !== "cleanup-cycle") {
+    throw new Error("usage: node scripts/seed.js seed|cleanup|cleanup-cycle");
   }
 
   loadEnvFile(path.join(lyraRoot, ".env"));
@@ -196,9 +201,12 @@ async function main() {
       "FLOWTIFY_RESIDENT_PASSWORD"
     );
     await seedReports(db, user);
+  } else if (command === "cleanup") {
+    await signIn(auth, "FLOWTIFY_ADMIN_EMAIL", "FLOWTIFY_ADMIN_PASSWORD");
+    await cleanupReports(db, seedPrefix, "seed");
   } else {
     await signIn(auth, "FLOWTIFY_ADMIN_EMAIL", "FLOWTIFY_ADMIN_PASSWORD");
-    await cleanupReports(db);
+    await cleanupReports(db, cyclePrefix, "cycle");
   }
 
   await signOut(auth);
