@@ -6,3 +6,5 @@
 checks/node_modules/
 checks/test-results/
 checks/playwright-report/
+
+scripts/node_modules/
