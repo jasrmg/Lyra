@@ -9,6 +9,7 @@ rule_files:
 scrape_configs:
   - job_name: 'flowtify'
     metrics_path: /metrics
+    scheme: https
     static_configs:
       - targets: 
-        - 'flowtify:3000'
+        - 'app-flowtify-dev.ashysmoke-e6f3e72d.southeastasia.azurecontainerapps.io'
