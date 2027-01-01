@@ -2,11 +2,15 @@
 
 const { test, expect } = require("@playwright/test");
 
-const allowedHosts = new Set(["127.0.0.1", "localhost"]);
+const allowedHosts = new Set([
+  "127.0.0.1",
+  "localhost",
+  "app-flowtify-dev.ashysmoke-e6f3e72d.southeastasia.azurecontainerapps.io",
+]);
 const cyclePrefix = "[lyra-cycle]";
 const cycleDescription = `${cyclePrefix} playwright report cycle`;
 
-function assertLocalTarget(baseURL) {
+function assertAllowedTarget(baseURL) {
   const host = new URL(baseURL).hostname;
   if (!allowedHosts.has(host)) {
     throw new Error(`browser check refuses target host ${host}`);
@@ -32,7 +36,7 @@ test("resident posts a report and admin verifies and resolves it", async ({
   baseURL,
 }) => {
   test.setTimeout(120_000);
-  assertLocalTarget(baseURL);
+  assertAllowedTarget(baseURL);
 
   const residentEmail = process.env.FLOWTIFY_RESIDENT_EMAIL;
   const residentPassword = process.env.FLOWTIFY_RESIDENT_PASSWORD;
