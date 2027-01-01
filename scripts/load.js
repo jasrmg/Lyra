@@ -4,16 +4,20 @@ import http from "k6/http";
 import { check, sleep } from "k6";
 
 const baseURL = __ENV.LOAD_BASE_URL || "http://127.0.0.1:3000";
-const allowedHosts = ["127.0.0.1", "localhost"];
+const allowedHosts = [
+  "127.0.0.1",
+  "localhost",
+  "app-flowtify-dev.ashysmoke-e6f3e72d.southeastasia.azurecontainerapps.io",
+];
 
-function assertLocalTarget(url) {
+function assertAllowedTarget(url) {
   const host = url.replace(/^https?:\/\//, "").split("/")[0].split(":")[0];
   if (!allowedHosts.includes(host)) {
     throw new Error(`load test refuses target host ${host}`);
   }
 }
 
-assertLocalTarget(baseURL);
+assertAllowedTarget(baseURL);
 
 export const options = {
   vus: 1,

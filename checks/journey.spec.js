@@ -2,9 +2,13 @@
 
 const { test, expect } = require("@playwright/test");
 
-const allowedHosts = new Set(["127.0.0.1", "localhost"]);
+const allowedHosts = new Set([
+  "127.0.0.1",
+  "localhost",
+  "app-flowtify-dev.ashysmoke-e6f3e72d.southeastasia.azurecontainerapps.io",
+]);
 
-function assertLocalTarget(baseURL) {
+function assertAllowedTarget(baseURL) {
   const host = new URL(baseURL).hostname;
   if (!allowedHosts.has(host)) {
     throw new Error(`browser check refuses target host ${host}`);
@@ -12,7 +16,7 @@ function assertLocalTarget(baseURL) {
 }
 
 test("resident can log in and open the feed and map", async ({ page, baseURL }) => {
-  assertLocalTarget(baseURL);
+  assertAllowedTarget(baseURL);
 
   const email = process.env.FLOWTIFY_RESIDENT_EMAIL;
   const password = process.env.FLOWTIFY_RESIDENT_PASSWORD;
