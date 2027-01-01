@@ -1,0 +1,42 @@
+# builds the prometheus and grafana images and pushes them to ghcr
+
+name: Publish
+run-name: publish • ${{ github.sha }}
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    name: Publish
+    runs-on: ubuntu-latest
+    steps:
+      - name: Task - Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Task - Log in to GHCR
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Task - Build and push Prometheus
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
+        with:
+          context: prometheus
+          push: true
+          tags: ghcr.io/jasrmg/lyra-prometheus:${{ github.sha }}
+
+      - name: Task - Build and push Grafana
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
+        with:
+          context: grafana
+          push: true
+          tags: ghcr.io/jasrmg/lyra-grafana:${{ github.sha }}
