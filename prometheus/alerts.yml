@@ -10,4 +10,4 @@ groups:
           severity: page
         annotations:
           summary: Flowtify is down
-          description: Prometheus has failed to scrape flowtify:3000 for 30 seconds.
+          description: Prometheus has failed to scrape the Azure Flowtify app for 30 seconds.
