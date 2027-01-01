@@ -20,6 +20,18 @@ The first slice runs on one machine with Docker. Flowtify serves the app and exp
 
 The request-rate panel rises while k6 runs, then falls. Flowtify stays UP, and rate-limit rejects stay at `0`.
 
+## On Azure
+
+Prometheus and Grafana also run as container apps beside Flowtify in one Azure Container Apps environment. [Carina](https://github.com/jasrmg/Carina) creates them with Terraform from the images this repo publishes, pinned by digest. Prometheus is reachable only inside the environment. Grafana is public and needs a password.
+
+[![Flowtify dashboard on Azure during a k6 run](docs/grafana-azure-hosted.png)](docs/grafana-azure-hosted.png)
+
+| Step | Screenshot |
+| --- | --- |
+| The plan on the pull request: 6 to add, 0 to destroy | [plan](docs/lyra-azure-plan.png) |
+| The apply on `main` after approval | [apply](docs/lyra-azure-apply.png) |
+| The three container apps in one resource group | [resources](docs/lyra-azure-apps.png) |
+
 ## Layout
 
 | Path | What it holds |
