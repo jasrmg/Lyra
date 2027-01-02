@@ -1,0 +1,12 @@
+# azure monitor source. signs in with the container apps MI
+
+apiVersion: 1
+
+datasources:
+  - name: Azure monitor
+    type: grafana-azure-monitor-datasource
+    uid: azure-monitor
+    access: proxy
+    jsonData:
+      azureAuthType: msi
+      subscriptionId: $AZURE_SUBSCRIPTION_ID
