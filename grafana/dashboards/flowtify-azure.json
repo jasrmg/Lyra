@@ -1,0 +1,84 @@
+{
+  "uid": "flowtify-azure",
+  "title": "Flowtify on Azure",
+  "tags": ["flowtify", "azure"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "1m",
+  "editable": false,
+  "time": {
+    "from": "now-3h",
+    "to": "now"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "subscription",
+        "type": "query",
+        "datasource": { "type": "grafana-azure-monitor-datasource", "uid": "azure-monitor" },
+        "query": { "queryType": "Azure Subscriptions", "refId": "A" },
+        "refresh": 1,
+        "hide": 2
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Flowtify requests (Azure Monitor)",
+      "datasource": { "type": "grafana-azure-monitor-datasource", "uid": "azure-monitor" },
+      "gridPos": { "h": 9, "w": 24, "x": 0, "y": 0 },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "Azure Monitor",
+          "subscription": "$subscription",
+          "azureMonitor": {
+            "resources": [
+              {
+                "subscription": "$subscription",
+                "resourceGroup": "rg-flowtify-dev",
+                "resourceName": "app-flowtify-dev"
+              }
+            ],
+            "metricNamespace": "microsoft.app/containerapps",
+            "metricName": "Requests",
+            "aggregation": "Total",
+            "timeGrain": "auto",
+            "region": "southeastasia"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": { "drawStyle": "line", "lineWidth": 2, "fillOpacity": 10, "showPoints": "never" }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 2,
+      "type": "table",
+      "title": "Flowtify requests by path (Log Analytics)",
+      "datasource": { "type": "grafana-azure-monitor-datasource", "uid": "azure-monitor" },
+      "gridPos": { "h": 9, "w": 24, "x": 0, "y": 9 },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "Azure Log Analytics",
+          "subscription": "$subscription",
+          "azureLogAnalytics": {
+            "resources": [
+              "/subscriptions/$subscription/resourceGroups/rg-flowtify-dev/providers/Microsoft.OperationalInsights/workspaces/log-flowtify-dev"
+            ],
+            "query": "ContainerAppConsoleLogs_CL\n| where $__timeFilter(TimeGenerated)\n| where ContainerAppName_s == \"app-flowtify-dev\"\n| extend r = parse_json(Log_s)\n| where r.msg == \"request\" and r.path != \"/metrics\"\n| summarize requests = count() by path = tostring(r.path), status = tostring(r.status)\n| order by requests desc",
+            "resultFormat": "table"
+          }
+        }
+      ],
+      "fieldConfig": { "defaults": {}, "overrides": [] }
+    }
+  ]
+}
