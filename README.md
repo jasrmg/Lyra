@@ -32,6 +32,12 @@ Prometheus and Grafana also run as container apps beside Flowtify in one Azure C
 | The apply on `main` after approval | [apply](docs/lyra-azure-apply.png) |
 | The three container apps in one resource group | [resources](docs/lyra-azure-apps.png) |
 
+Grafana also reads Azure Monitor and Log Analytics with the container app's managed identity, so no key or password is stored for them. The dashboard is `grafana/dashboards/flowtify-azure.json`: one panel counts requests from Azure Monitor, and one groups Flowtify's request logs by path.
+
+[![Azure Monitor requests and Log Analytics request logs during a k6 run](docs/grafana-azure-monitor.png)](docs/grafana-azure-monitor.png)
+
+The same log query also runs in the Azure portal: [screenshot](docs/log-query-azure.png).
+
 ## Layout
 
 | Path | What it holds |
